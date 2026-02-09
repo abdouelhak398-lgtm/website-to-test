@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSaaS - Comprehensive School Management</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- QR Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(229, 231, 235, 0.5); }
+        .sidebar-item { transition: all 0.2s; }
+        .sidebar-item:hover, .sidebar-item.active { background-color: #e0e7ff; color: #4338ca; border-right: 3px solid #4338ca; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        
+        .role-badge-super { @apply bg-purple-100 text-purple-800 border-purple-200; }
+        .role-badge-admin { @apply bg-blue-100 text-blue-800 border-blue-200; }
+        .role-badge-teacher { @apply bg-green-100 text-green-800 border-green-200; }
+        .role-badge-student { @apply bg-orange-100 text-orange-800 border-orange-200; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="w-64 bg-white shadow-lg z-20 hidden md:flex flex-col h-full border-r border-gray-200">
+        <div class="p-6 border-b border-gray-100 flex items-center gap-3">
+            <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">E</div>
+            <h1 class="text-xl font-bold text-indigo-900 tracking-tight">EduSaaS</h1>
+        </div>
+        
+        <!-- School Context (Multi-tenant indicator) -->
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-100">
+            <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Current Tenant</p>
+            <div id="school-name-display" class="font-medium text-sm text-gray-800 truncate">Select a Role</div>
+        </div>
+
+        <nav id="nav-menu" class="flex-1 overflow-y-auto py-4 space-y-1">
+            <!-- Navigation items injected via JS based on Role -->
+        </nav>
+
+        <div class="p-4 border-t border-gray-100">
+            <button onclick="logout()" class="flex items-center gap-3 w-full px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full relative overflow-hidden">
+        
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6 shadow-sm z-10">
+            <div class="flex items-center gap-4">
+                <button class="md:hidden text-gray-500 hover:text-indigo-600">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h2 id="page-title" class="text-lg font-semibold text-gray-800">Dashboard</h2>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button class="relative p-2 text-gray-400 hover:text-indigo-600 transition-colors">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                </button>
+                <div class="h-8 w-px bg-gray-200"></div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <p id="user-name" class="text-sm font-medium text-gray-900">Guest</p>
+                        <p id="user-role" class="text-xs text-gray-500">Not Logged In</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 font-bold" id="user-initials">?</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic View Container -->
+        <div id="app-content" class="flex-1 overflow-y-auto p-6 bg-gray-50 relative">
+            <!-- Views injected here -->
+        </div>
+
+    </main>
+
+    <!-- Login Modal (Overlay) -->
+    <div id="login-modal" class="fixed inset-0 z-50 bg-gray-900 bg-opacity-50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row fade-in">
+            <!-- Left Side: Brand -->
+            <div class="md:w-1/2 bg-indigo-600 p-10 flex flex-col justify-center text-white">
+                <h1 class="text-4xl font-bold mb-4">EduSaaS</h1>
+                <p class="text-indigo-100 text-lg mb-8">The complete Multi-tenant educational platform.</p>
+                <ul class="space-y-3 text-indigo-200 text-sm">
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle"></i> Smart QR Attendance</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle"></i> Financial Management</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle"></i> LMS & Grading</li>
+                </ul>
+            </div>
+            <!-- Right Side: Roles -->
+            <div class="md:w-1/2 p-10 bg-white">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Select a Role to Demo</h2>
+                <div class="grid grid-cols-1 gap-4">
+                    <button onclick="login('superadmin')" class="p-4 border rounded-xl hover:border-purple-500 hover:bg-purple-50 group text-left transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-gray-700 group-hover:text-purple-700">Super Admin</span>
+                            <span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">Platform Owner</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Manage tenants, subscriptions, global health.</p>
+                    </button>
+
+                    <button onclick="login('schooladmin')" class="p-4 border rounded-xl hover:border-blue-500 hover:bg-blue-50 group text-left transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-gray-700 group-hover:text-blue-700">School Admin</span>
+                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">Principal</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Manage finances, users, payroll, settings.</p>
+                    </button>
+
+                    <button onclick="login('teacher')" class="p-4 border rounded-xl hover:border-green-500 hover:bg-green-50 group text-left transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-gray-700 group-hover:text-green-700">Teacher</span>
+                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Faculty</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Generate QR codes, grade students, upload content.</p>
+                    </button>
+
+                    <button onclick="login('student')" class="p-4 border rounded-xl hover:border-orange-500 hover:bg-orange-50 group text-left transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-gray-700 group-hover:text-orange-700">Student</span>
+                            <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">Learner</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Scan QR, view grades, download resources.</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-900 text-white px-6 py-3 rounded-lg shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-green-400"></i>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <script>
+        // --- 1. MOCK DATA & STATE ---
+        
+        const db = {
+            schools: [
+                { id: 's1', name: 'Elite Private Academy', type: 'Private', students: 120, revenue: 450000, nextPayment: 'Feb 28' },
+                { id: 's2', name: 'City Public High', type: 'Public', students: 850, revenue: 0, nextPayment: 'Gov Funded' }
+            ],
+            users: {
+                superadmin: { name: 'Dev Team', role: 'superadmin', schoolId: null },
+                schooladmin: { name: 'Principal Skinner', role: 'schooladmin', schoolId: 's1' },
+                teacher: { name: 'Mrs. Krabappel', role: 'teacher', schoolId: 's1', subject: 'Mathematics' },
+                student: { name: 'Bart Simpson', role: 'student', schoolId: 's1', grade: '10th' }
+            },
+            classes: [
+                { id: 'c1', name: 'Advanced Calculus', time: '09:00 AM', room: '101', status: 'upcoming', material: 'calc_intro.pdf' },
+                { id: 'c2', name: 'Linear Algebra', time: '11:00 AM', room: '102', status: 'upcoming', material: 'vectors.pdf' },
+                { id: 'c3', name: 'Statistics', time: '02:00 PM', room: 'Lab A', status: 'upcoming', material: 'stats_data.pdf' }
+            ],
+            students: [
+                { id: 1, name: 'Bart Simpson', attendance: 85, tuitionStatus: 'Paid', tuitionDue: 0 },
+                { id: 2, name: 'Lisa Simpson', attendance: 100, tuitionStatus: 'Paid', tuitionDue: 0 },
+                { id: 3, name: 'Milhouse Van Houten', attendance: 92, tuitionStatus: 'Overdue', tuitionDue: 1200 },
+                { id: 4, name: 'Nelson Muntz', attendance: 45, tuitionStatus: 'Pending', tuitionDue: 500 },
+            ],
+            finances: {
+                revenue: [12000, 15000, 18000, 22000, 45000, 38000], // Last 6 months
+                expenses: [8000, 8500, 9000, 9200, 10000, 11000]
+            }
+        };
+
+        let currentUser = null;
+        let activeSessionId = null; // For QR Logic
+        let activeScanner = null; // Track scanner instance
+
+        // --- 2. AUTHENTICATION ---
+
+        function login(role) {
+            currentUser = db.users[role];
+            document.getElementById('login-modal').classList.add('hidden');
+            updateUIHeader();
+            renderSidebar();
+            
+            // Route to default page based on role
+            if(role === 'superadmin') renderPage('saas-dashboard');
+            else if(role === 'schooladmin') renderPage('admin-dashboard');
+            else if(role === 'teacher') renderPage('teacher-classes');
+            else renderPage('student-schedule');
+            
+            showToast(`Welcome back, ${currentUser.name}`);
+        }
+
+        function logout() {
+            // Stop scanner if active before logging out
+            if (activeScanner) {
+                 try {
+                    const stopPromise = activeScanner.stop ? activeScanner.stop() : activeScanner.clear();
+                    stopPromise.catch(err => console.warn(err));
+                 } catch(e) { console.warn(e); }
+                 activeScanner = null;
+            }
+            currentUser = null;
+            document.getElementById('login-modal').classList.remove('hidden');
+            document.getElementById('app-content').innerHTML = '';
+        }
+
+        function updateUIHeader() {
+            document.getElementById('user-name').innerText = currentUser.name;
+            document.getElementById('user-role').innerText = currentUser.role.replace('school', 'School ').toUpperCase();
+            document.getElementById('user-initials').innerText = currentUser.name.charAt(0);
+            
+            const schoolName = currentUser.schoolId ? db.schools.find(s => s.id === currentUser.schoolId).name : 'Global Admin View';
+            document.getElementById('school-name-display').innerText = schoolName;
+        }
+
+        // --- 3. NAVIGATION & ROUTING ---
+
+        const routes = {
+            superadmin: [
+                { id: 'saas-dashboard', label: 'Platform Overview', icon: 'fa-chart-line' },
+                { id: 'saas-schools', label: 'Manage Schools', icon: 'fa-school' },
+                { id: 'saas-subs', label: 'Subscriptions', icon: 'fa-credit-card' }
+            ],
+            schooladmin: [
+                { id: 'admin-dashboard', label: 'Dashboard', icon: 'fa-chart-pie' },
+                { id: 'admin-finance', label: 'Financial Module', icon: 'fa-coins' },
+                { id: 'admin-users', label: 'User Management', icon: 'fa-users' },
+                { id: 'admin-payroll', label: 'Teacher Payroll', icon: 'fa-file-invoice-dollar' }
+            ],
+            teacher: [
+                { id: 'teacher-classes', label: 'My Classes', icon: 'fa-chalkboard-user' },
+                { id: 'teacher-gradebook', label: 'Gradebook', icon: 'fa-book-open' },
+                { id: 'teacher-chat', label: 'Communication Hub', icon: 'fa-comments' }
+            ],
+            student: [
+                { id: 'student-schedule', label: 'My Schedule', icon: 'fa-calendar-days' },
+                { id: 'student-scan', label: 'Scan Attendance', icon: 'fa-qrcode' },
+                { id: 'student-materials', label: 'Course Materials', icon: 'fa-folder-open' }
+            ]
+        };
+
+        function renderSidebar() {
+            const nav = document.getElementById('nav-menu');
+            nav.innerHTML = '';
+            
+            const roleRoutes = routes[currentUser.role];
+            roleRoutes.forEach((route, index) => {
+                const btn = document.createElement('button');
+                btn.className = `sidebar-item w-full flex items-center gap-3 px-6 py-3 text-sm font-medium text-gray-600`;
+                btn.innerHTML = `<i class="fa-solid ${route.icon} w-5"></i> ${route.label}`;
+                if (index === 0) btn.classList.add('active'); // Default active
+                
+                btn.onclick = () => {
+                    document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderPage(route.id);
+                };
+                nav.appendChild(btn);
+            });
+        }
+
+        async function renderPage(pageId) {
+            // Cleanup Scanner if active (Stop camera when switching pages)
+            if (activeScanner) {
+                try {
+                    // We attempt to stop. If it's already stopped or fails, we catch it to prevent crash.
+                    // We also do not await it blocking the UI, but we ensure the reference is cleared.
+                    const scannerRef = activeScanner;
+                    activeScanner = null; // Clear reference immediately
+                    
+                    if (scannerRef.stop) {
+                         await scannerRef.stop().catch(err => console.warn("Scanner stop warning:", err));
+                    } else if (scannerRef.clear) {
+                         await scannerRef.clear().catch(err => console.warn("Scanner clear warning:", err));
+                    }
+                } catch (e) {
+                    console.error("Critical error stopping scanner:", e);
+                }
+            }
+
+            const container = document.getElementById('app-content');
+            container.innerHTML = ''; // Clear current view
+            
+            // Set Page Title
+            const titleMap = {
+                'saas-dashboard': 'Super Admin Overview',
+                'admin-finance': 'School Financials',
+                'teacher-classes': 'Class Management & QR Generation',
+                'student-scan': 'Smart Attendance Scanner'
+            };
+            document.getElementById('page-title').innerText = titleMap[pageId] || pageId.replace('-', ' ').toUpperCase();
+
+            // Simple Router
+            switch(pageId) {
+                // SUPER ADMIN
+                case 'saas-dashboard': renderSaasDashboard(container); break;
+                case 'saas-schools': renderSaasSchools(container); break;
+                
+                // SCHOOL ADMIN
+                case 'admin-dashboard': renderAdminDashboard(container); break;
+                case 'admin-finance': renderAdminFinance(container); break;
+                case 'admin-payroll': renderAdminPayroll(container); break;
+                
+                // TEACHER
+                case 'teacher-classes': renderTeacherClasses(container); break;
+                case 'teacher-gradebook': renderTeacherGradebook(container); break;
+                case 'teacher-chat': renderChat(container); break;
+                
+                // STUDENT
+                case 'student-schedule': renderStudentSchedule(container); break;
+                case 'student-scan': renderStudentScan(container); break;
+                case 'student-materials': renderStudentMaterials(container); break;
+                
+                default: container.innerHTML = '<div class="text-center mt-20 text-gray-400">Page under construction</div>';
+            }
+        }
+
+        // --- 4. PAGE RENDERERS ---
+
+        // == SUPER ADMIN PAGES ==
+        function renderSaasDashboard(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 fade-in">
+                    ${statCard('Total Schools', '24', 'fa-school', 'bg-purple-500')}
+                    ${statCard('Active Students', '12,450', 'fa-user-graduate', 'bg-blue-500')}
+                    ${statCard('MRR (Revenue)', '$45,200', 'fa-dollar-sign', 'bg-green-500')}
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 fade-in">
+                    <h3 class="font-bold text-gray-800 mb-4">Recent Tenant Activity</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 rounded-full bg-green-500"></div>
+                                <span class="font-medium text-sm">Elite Private Academy</span>
+                            </div>
+                            <span class="text-xs text-gray-500">Subscription Renewed (Pro)</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <div class="w-2 h-2 rounded-full bg-yellow-500"></div>
+                                <span class="font-medium text-sm">City Public High</span>
+                            </div>
+                            <span class="text-xs text-gray-500">Data Migration 80%</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // == SCHOOL ADMIN PAGES ==
+        function renderAdminFinance(container) {
+            const studentsList = db.students.map(s => `
+                <tr class="border-b border-gray-50 hover:bg-gray-50">
+                    <td class="p-4 text-sm font-medium text-gray-800">${s.name}</td>
+                    <td class="p-4 text-sm text-gray-600">$1,200.00</td>
+                    <td class="p-4 text-sm">
+                        <span class="px-2 py-1 rounded text-xs font-semibold 
+                            ${s.tuitionStatus === 'Paid' ? 'bg-green-100 text-green-700' : 
+                              s.tuitionStatus === 'Overdue' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}">
+                            ${s.tuitionStatus}
+                        </span>
+                    </td>
+                    <td class="p-4 text-sm">
+                        ${s.tuitionStatus === 'Overdue' ? 
+                            `<button onclick="showToast('Payment Reminder Sent to Parent')" class="text-indigo-600 hover:text-indigo-800 font-medium">Send Reminder</button>` : 
+                            `<button onclick="showToast('Invoice #INV-2024 Downloaded')" class="text-gray-400 hover:text-gray-600">View Invoice</button>`}
+                    </td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 fade-in">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-gray-700">Tuition Collection</h3>
+                            <span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded">+12% vs last month</span>
+                        </div>
+                        <div class="h-4 bg-gray-100 rounded-full overflow-hidden mb-2">
+                            <div class="bg-green-500 w-3/4 h-full"></div>
+                        </div>
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>Collected: $85,000</span>
+                            <span>Pending: $15,000</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                         <h3 class="font-bold text-gray-700 mb-4">Quick Actions</h3>
+                         <div class="flex gap-2">
+                            <button class="flex-1 bg-indigo-50 text-indigo-700 py-2 rounded-lg text-sm font-medium hover:bg-indigo-100">Generate Monthly Invoices</button>
+                            <button class="flex-1 bg-gray-50 text-gray-700 py-2 rounded-lg text-sm font-medium hover:bg-gray-100">Export Financial Report</button>
+                         </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden fade-in">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800">Student Accounts</h3>
+                        <input type="text" placeholder="Search student..." class="border border-gray-300 rounded-lg px-3 py-1 text-sm">
+                    </div>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-500 text-xs uppercase">
+                                <th class="p-4 font-semibold">Student</th>
+                                <th class="p-4 font-semibold">Yearly Fee</th>
+                                <th class="p-4 font-semibold">Status</th>
+                                <th class="p-4 font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>${studentsList}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderAdminPayroll(container) {
+            container.innerHTML = `
+                <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-200 fade-in max-w-3xl mx-auto">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">Teacher Payroll Calculator</h2>
+                        <i class="fa-solid fa-calculator text-gray-300 text-2xl"></i>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-6">Payroll is calculated automatically based on confirmed QR attendance logs from the database.</p>
+                    
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div>
+                                <h4 class="font-bold text-gray-800">Mrs. Krabappel</h4>
+                                <p class="text-xs text-gray-500">Mathematics Dept.</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-600">Hours Logged: <span class="font-bold text-indigo-600">42 hrs</span></p>
+                                <p class="text-xs text-gray-400">Rate: $50/hr</p>
+                            </div>
+                            <div class="text-xl font-bold text-green-600">$2,100.00</div>
+                        </div>
+                         <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div>
+                                <h4 class="font-bold text-gray-800">Mr. Dewey Largo</h4>
+                                <p class="text-xs text-gray-500">Music Dept.</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-600">Hours Logged: <span class="font-bold text-indigo-600">28 hrs</span></p>
+                                <p class="text-xs text-gray-400">Rate: $50/hr</p>
+                            </div>
+                            <div class="text-xl font-bold text-green-600">$1,400.00</div>
+                        </div>
+                    </div>
+
+                    <button class="w-full mt-6 bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 shadow-lg shadow-indigo-200">
+                        Process Payroll Disbursement
+                    </button>
+                </div>
+            `;
+        }
+
+        // == TEACHER PAGES ==
+        function renderTeacherClasses(container) {
+            const classList = db.classes.map(c => `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4 fade-in">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded">Today</span>
+                            <h3 class="font-bold text-lg text-gray-800">${c.name}</h3>
+                        </div>
+                        <p class="text-sm text-gray-500"><i class="fa-regular fa-clock mr-1"></i> ${c.time} &bull; Room ${c.room}</p>
+                    </div>
+                    <div>
+                        <button onclick="generateQR('${c.id}', '${c.name}')" class="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 flex items-center gap-2">
+                            <i class="fa-solid fa-qrcode"></i> Start Class
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Today's Sessions</h2>
+                        <p class="text-gray-500 text-sm">Select a class to generate the attendance QR code.</p>
+                    </div>
+                    <button class="text-indigo-600 text-sm font-medium hover:underline">+ Add Extra Session</button>
+                </div>
+                <div class="space-y-4">
+                    ${classList}
+                </div>
+                
+                <!-- QR Display Area -->
+                <div id="qr-modal-area" class="mt-8 hidden fade-in">
+                    <div class="bg-white p-8 rounded-2xl shadow-xl border border-gray-200 text-center max-w-md mx-auto">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2" id="qr-class-name">...</h3>
+                        <p class="text-sm text-gray-500 mb-6">Ask students to scan this code to mark attendance and download slides.</p>
+                        
+                        <div id="qrcode-canvas" class="flex justify-center mb-6"></div>
+                        
+                        <div class="animate-pulse flex justify-center gap-2 text-sm text-green-600 font-medium mb-4">
+                            <i class="fa-solid fa-satellite-dish"></i> Listening for scans...
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-400 bg-gray-50 p-3 rounded-lg">
+                            <span>Session ID: <span id="session-id-display" class="font-mono text-gray-600"></span></span>
+                            <span>Expires in: 15:00</span>
+                        </div>
+                        <button onclick="closeQR()" class="mt-6 text-gray-400 hover:text-gray-600 text-sm">End Session</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTeacherGradebook(container) {
+             container.innerHTML = `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden fade-in">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                        <div class="flex gap-4">
+                            <select class="border border-gray-300 rounded px-3 py-1 text-sm bg-white"><option>Advanced Calculus</option></select>
+                            <select class="border border-gray-300 rounded px-3 py-1 text-sm bg-white"><option>Mid-Term Exam</option></select>
+                        </div>
+                        <button class="text-indigo-600 text-sm font-medium hover:bg-indigo-50 px-3 py-1 rounded">Save Changes</button>
+                    </div>
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                            <tr><th class="p-4">Student</th><th class="p-4">Attendance %</th><th class="p-4">Assignment 1</th><th class="p-4">Mid-Term</th><th class="p-4">Total</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr>
+                                <td class="p-4 font-medium">Bart Simpson</td>
+                                <td class="p-4 text-green-600">85%</td>
+                                <td class="p-4"><input type="number" value="75" class="w-16 border rounded px-1 text-center"></td>
+                                <td class="p-4"><input type="number" value="60" class="w-16 border rounded px-1 text-center"></td>
+                                <td class="p-4 font-bold text-gray-700">67.5%</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-medium">Lisa Simpson</td>
+                                <td class="p-4 text-green-600">100%</td>
+                                <td class="p-4"><input type="number" value="98" class="w-16 border rounded px-1 text-center"></td>
+                                <td class="p-4"><input type="number" value="99" class="w-16 border rounded px-1 text-center"></td>
+                                <td class="p-4 font-bold text-gray-700">98.5%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+             `;
+        }
+
+        // == STUDENT PAGES ==
+        function renderStudentSchedule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 fade-in">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">Weekly Schedule</h2>
+                    <div class="grid grid-cols-5 gap-2 text-center text-sm">
+                        <div class="bg-gray-100 p-2 rounded text-gray-500">Mon</div>
+                        <div class="bg-gray-100 p-2 rounded text-gray-500">Tue</div>
+                        <div class="bg-indigo-100 p-2 rounded text-indigo-700 font-bold ring-2 ring-indigo-200">Wed</div>
+                        <div class="bg-gray-100 p-2 rounded text-gray-500">Thu</div>
+                        <div class="bg-gray-100 p-2 rounded text-gray-500">Fri</div>
+                    </div>
+                    <div class="mt-6 space-y-3">
+                        <div class="flex gap-4 p-4 border-l-4 border-indigo-500 bg-indigo-50 rounded-r-lg">
+                            <div class="text-indigo-800 font-bold">09:00</div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Advanced Calculus</h4>
+                                <p class="text-xs text-gray-600">Room 101 • Mrs. Krabappel</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4 p-4 border-l-4 border-gray-300 bg-gray-50 rounded-r-lg opacity-60">
+                            <div class="text-gray-600 font-bold">11:00</div>
+                            <div>
+                                <h4 class="font-bold text-gray-800">Linear Algebra</h4>
+                                <p class="text-xs text-gray-600">Room 102 • Mr. Skinner</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderStudentScan(container) {
+            container.innerHTML = `
+                <div class="max-w-md mx-auto fade-in">
+                    <div class="bg-white p-4 rounded-2xl shadow-xl border border-gray-200">
+                        <h3 class="font-bold text-gray-800 mb-4 text-center">Scan Attendance QR</h3>
+                        
+                        <!-- Camera Container -->
+                        <div id="reader-container" class="rounded-lg overflow-hidden bg-gray-900 min-h-[300px] relative flex items-center justify-center">
+                            <div id="reader" class="w-full h-full"></div>
+                            <div id="camera-loading" class="text-gray-400 text-sm animate-pulse absolute">Initializing Camera...</div>
+                        </div>
+
+                        <div class="mt-6 flex gap-2">
+                            <input type="text" id="manual-code" placeholder="Or enter code manually..." class="flex-1 bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-lg px-4 py-3 outline-none focus:border-indigo-500 transition">
+                            <button onclick="simulateScan()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 rounded-lg font-medium transition">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="unlock-success" class="hidden mt-6 bg-green-50 border border-green-200 p-4 rounded-xl flex items-start gap-3">
+                        <i class="fa-solid fa-circle-check text-green-500 mt-1"></i>
+                        <div>
+                            <h4 class="font-bold text-green-800">Attendance Marked!</h4>
+                            <p class="text-sm text-green-700 mb-2">You are present for "Advanced Calculus".</p>
+                            <button class="text-xs bg-green-600 text-white px-3 py-1.5 rounded hover:bg-green-700 shadow-sm">
+                                <i class="fa-solid fa-download mr-1"></i> Download Class Slides (PDF)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Initialize Real Scanner with robustness
+            setTimeout(async () => {
+                const readerDiv = document.getElementById('reader');
+                if (!readerDiv) return; // Guard: User navigated away
+
+                if (typeof Html5Qrcode === 'undefined') {
+                    document.getElementById('reader-container').innerHTML = '<div class="text-red-400 p-4 text-center">Scanner library failed to load. Please refresh.</div>';
+                    return;
+                }
+
+                // If existing scanner is stuck, force clear it
+                if (activeScanner) {
+                    try { await activeScanner.stop(); } catch(e) {}
+                    activeScanner = null;
+                }
+
+                try {
+                    const html5QrCode = new Html5Qrcode("reader");
+                    activeScanner = html5QrCode;
+
+                    const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+                        // Success!
+                        html5QrCode.stop().then(() => {
+                            activeScanner = null;
+                            document.getElementById('unlock-success').classList.remove('hidden');
+                            
+                            // Update UI
+                            const readerContainer = document.getElementById('reader-container');
+                            if(readerContainer) {
+                                readerContainer.innerHTML = `
+                                    <div class="h-full w-full flex flex-col items-center justify-center text-white bg-gray-800 p-6 text-center absolute inset-0">
+                                        <i class="fa-solid fa-check-circle text-5xl text-green-500 mb-4"></i>
+                                        <p class="text-gray-200 font-medium">Scan Successful</p>
+                                        <p class="font-mono text-xs mt-2 text-gray-500 truncate max-w-xs">${decodedText}</p>
+                                    </div>
+                                `;
+                            }
+                            showToast('QR Code Scanned Successfully');
+                        }).catch(err => console.error(err));
+                    };
+
+                    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+                    // Try Back Camera ("environment") first
+                    html5QrCode.start({ facingMode: "environment" }, config, qrCodeSuccessCallback)
+                    .then(() => {
+                         // Camera started successfully
+                         const loadingEl = document.getElementById('camera-loading');
+                         if(loadingEl) loadingEl.remove();
+                    })
+                    .catch(async (err) => {
+                        console.warn("Environment camera failed, trying user camera...", err);
+                        // Fallback to "user" camera if environment fails
+                         return html5QrCode.start({ facingMode: "user" }, config, qrCodeSuccessCallback)
+                         .then(() => {
+                             const loadingEl = document.getElementById('camera-loading');
+                             if(loadingEl) loadingEl.remove();
+                         })
+                         .catch(finalErr => {
+                            console.error("All cameras failed", finalErr);
+                            const readerContainer = document.getElementById('reader-container');
+                            if (readerContainer) {
+                                readerContainer.innerHTML = `
+                                    <div class="h-full flex flex-col items-center justify-center text-white p-6 text-center z-10 relative">
+                                        <i class="fa-solid fa-video-slash text-3xl mb-3 text-red-400"></i>
+                                        <p class="text-sm text-gray-300 mb-2">Camera Access Failed</p>
+                                        <p class="text-xs text-red-300 max-w-[200px] mx-auto bg-red-900/30 p-2 rounded mb-2">Check browser permissions</p>
+                                        <button onclick="renderPage('student-scan')" class="mt-2 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded text-sm transition">Retry</button>
+                                    </div>
+                                `;
+                            }
+                        });
+                    });
+                } catch (initErr) {
+                    console.error("Initialization Error", initErr);
+                }
+            }, 300); // Wait 300ms for DOM to be stable
+        }
+
+        // --- 5. LOGIC & HELPERS ---
+
+        function generateQR(classId, className) {
+            const qrArea = document.getElementById('qr-modal-area');
+            const qrCanvas = document.getElementById('qrcode-canvas');
+            const title = document.getElementById('qr-class-name');
+            const sessionIdDisplay = document.getElementById('session-id-display');
+            
+            // Random Session ID
+            const sessionId = Math.random().toString(36).substring(7).toUpperCase();
+            activeSessionId = sessionId;
+
+            qrArea.classList.remove('hidden');
+            qrCanvas.innerHTML = '';
+            title.innerText = className;
+            sessionIdDisplay.innerText = sessionId;
+
+            // Generate Code
+            new QRCode(qrCanvas, {
+                text: JSON.stringify({ classId: classId, session: sessionId, school: currentUser.schoolId }),
+                width: 200,
+                height: 200,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            
+            // Scroll to view
+            qrArea.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeQR() {
+            document.getElementById('qr-modal-area').classList.add('hidden');
+            activeSessionId = null;
+            showToast('Class session ended');
+        }
+
+        function simulateScan() {
+            // Simulate processing delay
+            const btn = event.currentTarget;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            
+            setTimeout(() => {
+                document.getElementById('unlock-success').classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+                showToast('Content Unlocked & Attendance Logged');
+            }, 1000);
+        }
+
+        function statCard(title, value, icon, colorClass) {
+            return `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex items-center justify-between hover:shadow-md transition">
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium mb-1">${title}</p>
+                        <h3 class="text-2xl font-bold text-gray-800">${value}</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-full ${colorClass.replace('bg-', 'bg-opacity-10 text-')} flex items-center justify-center text-xl">
+                        <i class="fa-solid ${icon}"></i>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderChat(container) {
+             container.innerHTML = `
+                <div class="flex h-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden fade-in">
+                    <!-- Chat List -->
+                    <div class="w-1/3 border-r border-gray-100 flex flex-col">
+                        <div class="p-4 border-b border-gray-100">
+                            <input type="text" placeholder="Search students..." class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="overflow-y-auto flex-1">
+                            <div class="p-4 hover:bg-indigo-50 cursor-pointer border-l-4 border-indigo-500">
+                                <div class="flex justify-between mb-1">
+                                    <span class="font-bold text-gray-800 text-sm">Lisa Simpson</span>
+                                    <span class="text-xs text-gray-400">2m ago</span>
+                                </div>
+                                <p class="text-xs text-gray-500 truncate">Question about the calculus homework...</p>
+                            </div>
+                            <div class="p-4 hover:bg-gray-50 cursor-pointer border-l-4 border-transparent">
+                                <div class="flex justify-between mb-1">
+                                    <span class="font-bold text-gray-800 text-sm">Bart Simpson</span>
+                                    <span class="text-xs text-gray-400">1d ago</span>
+                                </div>
+                                <p class="text-xs text-gray-500 truncate">I didn't eat my homework, I promise.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Chat Area -->
+                    <div class="flex-1 flex flex-col">
+                        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                            <span class="font-bold text-gray-700">Lisa Simpson</span>
+                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">Online</span>
+                        </div>
+                        <div class="flex-1 p-4 overflow-y-auto space-y-4">
+                            <div class="flex justify-start">
+                                <div class="bg-gray-100 text-gray-800 p-3 rounded-tl-xl rounded-tr-xl rounded-br-xl text-sm max-w-xs">
+                                    Mrs. K, can you explain question 4 again?
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <div class="bg-indigo-600 text-white p-3 rounded-tl-xl rounded-tr-xl rounded-bl-xl text-sm max-w-xs shadow-md">
+                                    Sure Lisa. Remember to apply the chain rule first.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 border-t border-gray-100 flex gap-2">
+                            <input type="text" placeholder="Type a message..." class="flex-1 border border-gray-300 rounded-lg px-4 outline-none focus:border-indigo-500">
+                            <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+             `;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
